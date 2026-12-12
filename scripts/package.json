@@ -1,0 +1,10 @@
+{
+  "name": "tempo-scripts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "pawnote": "^1.6.2",
+    "pngjs": "^7.0.0"
+  }
+}

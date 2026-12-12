@@ -1,0 +1,18 @@
+name = "tempo-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tempo"
+database_id = "REMPLACE_PAR_TON_ID"
+
+[vars]
+ALLOWED_ORIGIN = "https://wazyrix.github.io"
+GITHUB_REPO = "WAzyrix/tempo"
+GITHUB_BRANCH = "main"
+GEMINI_MODEL = "gemini-3.5-flash"
+VAPID_SUBJECT = "mailto:ton-mail@exemple.fr"

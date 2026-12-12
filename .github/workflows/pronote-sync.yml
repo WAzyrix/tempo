@@ -1,0 +1,29 @@
+name: pronote-sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7 5-22 * * *"
+
+concurrency:
+  group: pronote-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - run: npm ci
+        working-directory: scripts
+      - run: node pronote-sync.mjs
+        working-directory: scripts
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
