@@ -1,5 +1,7 @@
 import * as pronote from "pawnote";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 import jsQR from "jsqr";
@@ -7,9 +9,13 @@ import { PNG } from "pngjs";
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 
-const api = (await rl.question("URL de ton API (ex : https://tempo-api.TON-PSEUDO.workers.dev) : ")).trim().replace(/\/+$/, "");
-const appToken = (await rl.question("Ton APP_TOKEN : ")).trim();
-const qrInput = (await rl.question("Chemin de la capture PNG du QR code Pronote (ou colle le JSON du QR) : ")).trim();
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const secretsFile = join(ROOT, "tempo-secrets.local.json");
+const saved = existsSync(secretsFile) ? JSON.parse(readFileSync(secretsFile, "utf8")) : {};
+const cfgUrl = (readFileSync(join(ROOT, "web", "config.js"), "utf8").match(/"(https:[^"]+)"/) || [])[1];
+const api = (cfgUrl && !cfgUrl.includes("TON-PSEUDO") ? cfgUrl : (await rl.question("URL de ton API : ")).trim()).replace(/\/+$/, "");
+const appToken = saved.APP_TOKEN || (await rl.question("Ton APP_TOKEN : ")).trim();
+const qrInput = (await rl.question("Glisse ici la capture PNG du QR code Pronote (ou colle son chemin), puis Entrée : ")).trim();
 const pin = (await rl.question("Code à 4 chiffres choisi dans Pronote : ")).trim();
 rl.close();
 

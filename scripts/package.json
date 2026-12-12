@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "jsqr": "^1.4.0",
+    "libsodium-wrappers": "^0.8.4",
     "pawnote": "^1.6.2",
     "pngjs": "^7.0.0"
   }
