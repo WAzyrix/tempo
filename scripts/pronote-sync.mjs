@@ -1,4 +1,4 @@
-import * as pronote from "pawnote";
+import * as pronote from "@blockshub/pawnote-lts";
 
 const API = process.env.API_URL.replace(/\/+$/, "");
 const SECRET = process.env.SYNC_SECRET;
