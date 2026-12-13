@@ -551,7 +551,8 @@ async function renderSettings() {
       <div class="hint">${st.gemini ? "✅ Branché : coach muscu, préparation des sessions cyber, ajout en langage naturel." : "❌ Pas de clé. Ajoute <code>GEMINI_API_KEY</code> dans les secrets du Worker."}</div></div>
     <div class="card"><div class="section-title" style="margin-top:0">Connexion</div>
       <div class="hint">API : <code>${esc(API)}</code></div>
-      <div class="row" style="margin-top:10px"><button class="btn warn" id="logout">Se déconnecter</button></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="copyTok">Copier mon token</button><button class="btn warn" id="logout">Se déconnecter</button></div>
+      <div class="hint" style="margin-top:8px">Sur iPhone, l'appli ajoutée à l'écran d'accueil peut redemander le token : copie-le ici dans Safari et colle-le dans l'appli.</div></div>
   </div></div>`;
 
   $("#sf").onsubmit = async (e) => {
@@ -576,6 +577,7 @@ async function renderSettings() {
     const r = await api("/api/pronote/sync", { method: "POST" });
     toast(r.triggered ? "Synchro lancée, ça arrive dans ~1 min" : "Synchro GitHub pas configurée");
   };
+  $("#copyTok").onclick = () => navigator.clipboard.writeText(TOKEN).then(() => toast("Token copié")).catch(() => toast("Copie impossible"));
   $("#logout").onclick = () => { localStorage.removeItem("tempo_token"); location.reload(); };
 }
 
@@ -639,6 +641,14 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet
 
 async function boot() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  const lm = location.hash.match(/^#login=([^&]+)(?:&api=(.+))?$/);
+  if (lm) {
+    localStorage.setItem("tempo_token", decodeURIComponent(lm[1]));
+    if (lm[2]) localStorage.setItem("tempo_api", decodeURIComponent(lm[2]));
+    history.replaceState(null, "", location.pathname);
+    location.reload();
+    return;
+  }
   if (!TOKEN || !API || API.includes("TON-PSEUDO")) return renderLogin();
   if (location.hash === "#reglages") state.tab = "settings";
   view.innerHTML = `<div class="empty"><span class="loader"></span>Chargement…</div>`;
