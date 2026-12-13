@@ -573,6 +573,11 @@ async function renderSettings() {
       <div class="hint">${p.connected ? "✅ Connecté" : "❌ Pas connecté"} · dernière synchro : ${last}${p.lastSync && p.lastSync.error ? `<br>⚠️ ${esc(p.lastSync.error)}` : ""}</div>
       <div class="row" style="margin-top:10px"><button class="btn" id="syncBtn">Synchroniser maintenant</button></div>
       ${p.connected ? "" : `<div class="hint" style="margin-top:10px">Pour connecter : sur Pronote web, <code>Mes données → Compte → Connecter un appareil mobile</code>, choisis un code à 4 chiffres, fais une capture PNG du QR code, puis lance <code>node scripts/pronote-login.mjs</code> sur ton PC.</div>`}</div>
+    <div class="card"><div class="section-title" style="margin-top:0">Carrefour</div>
+      <div class="hint">${st.carrefour ? `Dernier import : ${new Date(st.carrefour.at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} · ${st.carrefour.count} shift(s)` : "Aucun import pour l'instant."}</div>
+      <div class="hint" style="margin-top:8px">Bouton « Envoyer à Tempo » : copie le code, crée un favori dans Safari (n'importe quelle page → Partager → Ajouter un signet), puis modifie ce signet et remplace son adresse par le code. Ensuite, sur Self Emp → Ma feuille d'heures → vue Mois, ouvre tes signets et touche « Envoyer à Tempo ».</div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="copyBm">Copier le code du bouton</button></div>
+      <div class="hint" style="margin-top:8px">Le code contient ton token : ne le partage pas.</div></div>
     <div class="card"><div class="section-title" style="margin-top:0">Gemini</div>
       <div class="hint">${st.gemini ? "✅ Branché : coach muscu, préparation des sessions cyber, ajout en langage naturel." : "❌ Pas de clé. Ajoute <code>GEMINI_API_KEY</code> dans les secrets du Worker."}</div></div>
     <div class="card"><div class="section-title" style="margin-top:0">Connexion</div>
@@ -603,8 +608,23 @@ async function renderSettings() {
     const r = await api("/api/pronote/sync", { method: "POST" });
     toast(r.triggered ? "Synchro lancée, ça arrive dans ~1 min" : "Synchro GitHub pas configurée");
   };
+  $("#copyBm").onclick = () => navigator.clipboard.writeText(oscarBookmarklet()).then(() => toast("Code copié")).catch(() => toast("Copie impossible"));
   $("#copyTok").onclick = () => navigator.clipboard.writeText(TOKEN).then(() => toast("Token copié")).catch(() => toast("Copie impossible"));
   $("#logout").onclick = () => { localStorage.removeItem("tempo_token"); location.reload(); };
+}
+
+function oscarBookmarklet() {
+  const src = `(async()=>{const API=${JSON.stringify(API)},TOK=${JSON.stringify(TOKEN)};
+const re=/^(lun|mar|mer|jeu|ven|sam|dim)\\.?\\s*(\\d{1,2})$/i,n=e=>(e.innerText||e.textContent||"").replace(/\\s+/g," ").trim();
+if(!/my-planning/.test(location.pathname)){alert("Tempo : va dans Ma feuille d'heures (Tout voir), vue Mois, puis réappuie sur le favori.");return}
+const hs=[...document.querySelectorAll("body *")].filter(e=>re.test(n(e))&&![...e.children].some(c=>re.test(n(c))));
+if(!hs.length){alert("Tempo : planning introuvable. Tourne le tél en paysage et réessaie.");return}
+const m=location.pathname.match(/(\\d{4}-\\d{2}-\\d{2})\\/(\\d{4}-\\d{2}-\\d{2})/);let d=m?new Date(m[1]+"T12:00:00"):new Date();d.setDate(d.getDate()-7);
+const p=x=>String(x).padStart(2,"0"),cols=hs.map(e=>{const r=e.getBoundingClientRect(),day=+n(e).match(re)[2];while(d.getDate()!==day)d.setDate(d.getDate()+1);const iso=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());d.setDate(d.getDate()+1);return{iso,cx:r.left+r.width/2}});
+const shifts=[...document.querySelectorAll("div.cal-event-pst")].map(e=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,c=cols.reduce((a,b)=>Math.abs(b.cx-x)<Math.abs(a.cx-x)?b:a),t=n(e),h=t.match(/(\\d{1,2}):(\\d{2})\\s+(\\d{1,2}):(\\d{2})/);return h&&{date:c.iso,start:p(h[1])+":"+h[2],end:p(h[3])+":"+h[4],note:t.replace(/\\(.*\\)/,"").trim()}}).filter(Boolean);
+try{const r=await fetch(API+"/api/shifts/import",{method:"POST",headers:{Authorization:"Bearer "+TOK,"Content-Type":"application/json"},body:JSON.stringify({from:cols[0].iso,to:cols[cols.length-1].iso,shifts})});const j=await r.json();
+alert(r.ok?"Tempo ✓ "+j.count+" shift(s) du "+cols[0].iso.slice(8)+"/"+cols[0].iso.slice(5,7)+" au "+cols[cols.length-1].iso.slice(8)+"/"+cols[cols.length-1].iso.slice(5,7)+(j.added||j.removed?" ("+j.added+" nouveau(x), "+j.removed+" retiré(s))":" (rien de changé)"):"Tempo : erreur "+(j.error||r.status))}catch(e){alert("Tempo : impossible de joindre l'API ("+e.message+")")}})()`;
+  return "javascript:" + encodeURIComponent(src.replace(/\n/g, ""));
 }
 
 function renderLogin(msg = "") {

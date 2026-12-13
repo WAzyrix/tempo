@@ -5,9 +5,14 @@ import { pushAll } from "./push.js";
 import { ingestPronote, triggerGithubSync } from "./sync.js";
 import { coachMuscu, coachCyber, parseQuickAdd } from "./gemini.js";
 
+const EXTRA_ORIGINS = ["https://oscar.carrefour.com"];
+let reqOrigin = "";
+
 function cors(env) {
+  const allowed = [env.ALLOWED_ORIGIN, ...EXTRA_ORIGINS];
   return {
-    "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
+    "Access-Control-Allow-Origin": !env.ALLOWED_ORIGIN || env.ALLOWED_ORIGIN === "*" ? "*" : allowed.includes(reqOrigin) ? reqOrigin : env.ALLOWED_ORIGIN,
+    Vary: "Origin",
     "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": "Authorization,Content-Type",
     "Access-Control-Max-Age": "86400",
@@ -44,6 +49,7 @@ async function findItem(env, id) {
 }
 
 async function handle(req, env) {
+  reqOrigin = req.headers.get("Origin") || "";
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "");
   const method = req.method;
@@ -61,12 +67,13 @@ async function handle(req, env) {
   if (path === "/api/week" && method === "GET") return json(env, await week(env, url.searchParams.get("date") || nowLocal().date));
 
   if (path === "/api/status" && method === "GET") {
-    const [sync, pa, subs] = await Promise.all([
+    const [sync, oscar, pa, subs] = await Promise.all([
       getSetting(env, "pronote_last_sync"),
+      getSetting(env, "oscar_last_import"),
       getSetting(env, "pronote_auth"),
       db.prepare("SELECT COUNT(*) AS n FROM push_subs").first(),
     ]);
-    return json(env, { pronote: { connected: !!(pa && pa.token), lastSync: sync }, push: subs.n, gemini: !!env.GEMINI_API_KEY, now: nowLocal() });
+    return json(env, { pronote: { connected: !!(pa && pa.token), lastSync: sync }, carrefour: oscar, push: subs.n, gemini: !!env.GEMINI_API_KEY, now: nowLocal() });
   }
 
   if (path === "/api/settings") {
@@ -105,6 +112,24 @@ async function handle(req, env) {
       await db.prepare("INSERT INTO shifts (date,start,end,note,source) VALUES (?,?,?,?,?)").bind(s.date, toMin(s.start), toMin(s.end), s.note || "", s.source || "manual").run();
     }
     return json(env, { ok: true, count: list.length });
+  }
+  if (path === "/api/shifts/import" && method === "POST") {
+    const { from, to, shifts } = body;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from || "") || !/^\d{4}-\d{2}-\d{2}$/.test(to || "") || !Array.isArray(shifts)) return json(env, { error: "import invalide" }, 400);
+    const valid = shifts.filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s.date) && s.date >= from && s.date <= to && /^\d{1,2}:\d{2}$/.test(s.start) && /^\d{1,2}:\d{2}$/.test(s.end));
+    const { results: before } = await db.prepare("SELECT date, start, end FROM shifts WHERE date BETWEEN ? AND ?").bind(from, to).all();
+    const key = (s) => `${s.date}|${toMin(s.start)}|${toMin(s.end)}`;
+    const oldKeys = new Set(before.map((s) => `${s.date}|${s.start}|${s.end}`));
+    const newKeys = new Set(valid.map(key));
+    const stmts = [db.prepare("DELETE FROM shifts WHERE date BETWEEN ? AND ?").bind(from, to)];
+    for (const s of valid) {
+      stmts.push(db.prepare("INSERT INTO shifts (date,start,end,note,source) VALUES (?,?,?,?,?)").bind(s.date, toMin(s.start), toMin(s.end), String(s.note || "").slice(0, 60), "oscar"));
+    }
+    await db.batch(stmts);
+    const added = [...newKeys].filter((k) => !oldKeys.has(k)).length;
+    const removed = [...oldKeys].filter((k) => !newKeys.has(k)).length;
+    await setSetting(env, "oscar_last_import", { at: Date.now(), count: valid.length, from, to });
+    return json(env, { ok: true, count: valid.length, added, removed });
   }
   if (path === "/api/shifts" && method === "GET") {
     const { results } = await db.prepare("SELECT * FROM shifts WHERE date >= ? ORDER BY date, start").bind(addDays(nowLocal().date, -7)).all();
