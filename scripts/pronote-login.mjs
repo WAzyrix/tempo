@@ -1,3 +1,4 @@
+process.env.TZ = "Europe/Paris";
 import * as pronote from "@blockshub/pawnote-lts";
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";

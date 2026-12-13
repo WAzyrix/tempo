@@ -2,6 +2,11 @@ name: pronote-sync
 
 on:
   workflow_dispatch:
+    inputs:
+      silent:
+        description: Resynchroniser sans envoyer de notifs de changement
+        type: boolean
+        default: false
   schedule:
     - cron: "7 5-22 * * *"
 
@@ -27,3 +32,5 @@ jobs:
         env:
           API_URL: ${{ secrets.API_URL }}
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+          SILENT: ${{ inputs.silent }}
+          TZ: Europe/Paris

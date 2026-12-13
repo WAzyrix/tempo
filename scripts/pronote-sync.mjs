@@ -1,3 +1,4 @@
+process.env.TZ = "Europe/Paris";
 import * as pronote from "@blockshub/pawnote-lts";
 
 const API = process.env.API_URL.replace(/\/+$/, "");
@@ -49,7 +50,7 @@ async function main() {
   const today = local(new Date()).date;
   const from = addDays(today, -1);
   const to = addDays(today, 27);
-  const tt = await pronote.timetableFromIntervals(session, new Date(`${from}T00:00:00Z`), new Date(`${to}T23:59:59Z`));
+  const tt = await pronote.timetableFromIntervals(session, new Date(`${from}T00:00:00`), new Date(`${to}T23:59:59`));
   pronote.parseTimetable(session, tt, { withCanceledClasses: true, withPlannedClasses: true, withSuperposedCanceledClasses: false });
 
   const lessons = tt.classes
@@ -74,7 +75,7 @@ async function main() {
 
   let homework = null;
   try {
-    const hw = await pronote.assignmentsFromIntervals(session, new Date(`${today}T00:00:00Z`), new Date(`${to}T23:59:59Z`));
+    const hw = await pronote.assignmentsFromIntervals(session, new Date(`${today}T00:00:00`), new Date(`${to}T23:59:59`));
     homework = hw.map((a) => ({
       id: String(a.id),
       date: local(a.deadline).date,
@@ -92,6 +93,7 @@ async function main() {
     holidays.push({ name: "Grandes vacances", start: addDays(last, 1), end: addDays(last, 70) });
   }
 
+  if (process.env.SILENT === "true") await call("/api/pronote/ingest", "POST", { from, to, lessons: [], homework: null, holidays: [] });
   const r = await call("/api/pronote/ingest", "POST", { from, to, lessons, homework, holidays });
   console.log(`OK : ${r.lessons} cours, ${r.changes.length} changement(s)`);
   for (const c of r.changes) console.log(" -", c);
