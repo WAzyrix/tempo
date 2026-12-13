@@ -59,7 +59,7 @@ async function main() {
       const s = local(c.startDate);
       const e = local(c.endDate);
       return {
-        id: String(c.id),
+        id: `${c.id}-${s.date}-${s.min}`,
         date: s.date,
         start: s.min,
         end: e.date === s.date ? e.min : 1440,
@@ -72,6 +72,11 @@ async function main() {
       };
     })
     .filter((l) => l.date >= from && l.date <= to);
+
+  const byDay = {};
+  for (const l of lessons) byDay[l.date] = (byDay[l.date] || 0) + 1;
+  console.log(`Cours bruts : ${tt.classes.length}, leçons : ${lessons.length}, ids Pronote uniques : ${new Set(tt.classes.map((c) => String(c.id))).size}`);
+  console.log("Cours par jour :", Object.entries(byDay).map(([d, n]) => `${d.slice(5)}=${n}`).join(" "));
 
   let homework = null;
   try {
