@@ -4,7 +4,7 @@ import jsQR from "jsqr";
 import { PNG } from "pngjs";
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-const p = (await rl.question("Glisse la capture PNG du QR code, puis Entrée : ")).trim().replace(/^&\s*/, "").replace(/^['"]|['"]$/g, "");
+const p = (process.argv[2] || await rl.question("Glisse la capture PNG du QR code, puis Entrée : ")).trim().replace(/^&\s*/, "").replace(/^['"]|['"]$/g, "");
 rl.close();
 
 const png = PNG.sync.read(readFileSync(p));
