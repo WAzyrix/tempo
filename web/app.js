@@ -557,6 +557,8 @@ async function renderSettings() {
         ${num("muscuCours", "Séances muscu / sem (cours)", s.muscuPerWeek.cours)}
         ${num("muscuVac", "Séances muscu / sem (vacances)", s.muscuPerWeek.vacances)}
         ${num("revCours", "Révisions légères / sem", s.revisionsPerWeek.cours)}
+        ${time("animeEarliest", "Animés pas avant", s.animeEarliest ?? 1290)}
+        ${num("animeAfterWork", "Après le taf, animés/jeux au plus tôt (min après la fin)", s.animeAfterWork ?? 90, 15)}
         ${num("animeMin", "Animés le soir mini (min)", s.animeMin, 15)}
         ${num("animeMax", "Animés le soir maxi (min)", s.animeMax, 15)}
         ${num("pullMax", "Tractions max d'affilée", s.pullMax)}
@@ -596,6 +598,7 @@ async function renderSettings() {
       cyberHours: { cours: n("cyberCours"), vacances: n("cyberVac"), voyage: n("cyberVoy") },
       muscuPerWeek: { ...s.muscuPerWeek, cours: n("muscuCours"), vacances: n("muscuVac") },
       revisionsPerWeek: { ...s.revisionsPerWeek, cours: n("revCours") },
+      animeEarliest: toMin(f.animeEarliest), animeAfterWork: n("animeAfterWork"),
       animeMin: n("animeMin"), animeMax: n("animeMax"), pullMax: n("pullMax"), notifyBefore: n("notifyBefore"),
       carrefourTrip: n("carrefourTrip"), dinner: toMin(f.dinner),
     };

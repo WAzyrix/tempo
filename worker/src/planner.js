@@ -15,6 +15,8 @@ export const DEFAULT_SETTINGS = {
   revisionsPerWeek: { cours: 2, vacances: 0, voyage: 0 },
   animeMin: 60,
   animeMax: 180,
+  animeEarliest: 1290,
+  animeAfterWork: 90,
   pullMax: 3,
   programStart: "2026-12-14",
   notifyBefore: 10,
@@ -154,7 +156,10 @@ export function planWeek(input) {
         gaps = subtract(gaps, ls, ls + 45);
       }
     }
-    const ds = findSlot(gaps, 45, [[settings.dinner, settings.dinner + 90]]);
+    const lateShift = shifts.find((sh) => sh.end >= settings.dinner && sh.start < settings.dinner + 60);
+    const ds = lateShift
+      ? findSlot(gaps, 45, [[lateShift.end + settings.carrefourTrip, lateShift.end + settings.carrefourTrip + 60]])
+      : findSlot(gaps, 45, [[settings.dinner, settings.dinner + 90]]);
     if (ds !== null) {
       push({ kind: "repas", fixed: true, start: ds, end: ds + 45, title: "Dîner" });
       gaps = subtract(gaps, ds, ds + 45);
@@ -182,17 +187,23 @@ export function planWeek(input) {
 
   for (const d of days) {
     const end = d.bed >= 1440 ? d.bed : d.bed - 15;
-    let len = settings.animeMin;
+    const lastWork = d.shifts.reduce((m, sh) => Math.max(m, sh.end), 0);
+    d.animeFrom = Math.max(settings.animeEarliest, lastWork >= 1080 ? lastWork + settings.animeAfterWork : 0);
+    let len = Math.min(settings.animeMin, end - d.animeFrom);
     if (!fits(d.gaps, end - len, end)) {
       const g = d.gaps.find(([a, b]) => a < end && b >= end);
-      len = g ? Math.floor((end - g[0]) / 15) * 15 : 0;
+      len = g ? Math.floor((end - Math.max(g[0], d.animeFrom)) / 15) * 15 : 0;
     }
     if (len >= 30) {
-      const it = { kind: "anime", start: end - len, end, title: "Animés" };
+      const it = { kind: "anime", start: end - len, end, title: lastWork >= 1080 ? "Animés / jeux" : "Animés" };
       d.items.push(it);
       d.flex.push(it);
       d.gaps = subtract(d.gaps, it.start, it.end);
       d.animeEvening = it;
+    }
+    if (lastWork >= 1080) {
+      d.protected = d.gaps.filter(([a]) => a >= lastWork);
+      d.gaps = d.gaps.filter(([a]) => a < lastWork);
     }
   }
 
@@ -277,20 +288,18 @@ export function planWeek(input) {
   }
 
   for (const d of days) {
+    if (d.protected) d.gaps = [...d.gaps, ...d.protected].sort((x, y) => x[0] - y[0]);
     if (d.animeEvening) {
       const a = d.animeEvening;
       const room = d.gaps.find(([, b]) => b === a.start);
       if (room) {
-        const extend = Math.min(settings.animeMax - settings.animeMin, room[1] - room[0]);
+        const extend = Math.min(settings.animeMax - (a.end - a.start), room[1] - room[0], a.start - d.animeFrom);
         if (extend >= 15) {
           const ext = Math.floor(extend / 15) * 15;
           d.gaps = subtract(d.gaps, a.start - ext, a.start);
           a.start -= ext;
         }
       }
-    }
-    if ((d.weekend || d.mode === "vacances") && !d.shifts.length) {
-      place(d, "anime", 90, [[870, 1050]], { title: "Animés" });
     }
     for (const [a, b] of d.gaps) {
       if (b - a >= 30) d.items.push({ kind: "libre", start: a, end: b, title: "Libre — jeux / sortir" });
