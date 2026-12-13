@@ -20,6 +20,24 @@ const local = (d) => {
   const p = Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
 };
+
+const SUBJECTS = [
+  [/INFORMATIQUE\s*&?\s*R[EÉ]SEAUX?/i, "Info & Réseaux"],
+  [/PHYSIQUE.?CHIMIE/i, "Physique-Chimie"],
+  [/MATH[EÉ]MATIQUES?/i, "Maths"],
+  [/ENS\.?\s*SP[EÉ]C.*ANGLAIS/i, "Anglais (spé)"],
+  [/ANGLAIS/i, "Anglais"],
+  [/CULTURE\s+G[EÉ]N/i, "Culture G"],
+  [/[EÉ]LECTRONIQUE/i, "Électronique"],
+  [/C\.?E\.?J\.?M|[EÉ]CONOMIE/i, "CEJM"],
+  [/E\.?P\.?S|SPORT/i, "Sport"],
+];
+const prettySubject = (raw) => {
+  const s = (raw || "Cours").trim();
+  for (const [re, name] of SUBJECTS) if (re.test(s)) return name;
+  const low = s.toLowerCase();
+  return low.charAt(0).toUpperCase() + low.slice(1);
+};
 const addDays = (date, n) => new Date(Date.UTC(...date.split("-").map((x, i) => (i === 1 ? x - 1 : +x))) + n * 86400000).toISOString().slice(0, 10);
 
 async function main() {
@@ -63,7 +81,7 @@ async function main() {
         date: s.date,
         start: s.min,
         end: e.date === s.date ? e.min : 1440,
-        subject: c.subject ? c.subject.name : "Cours",
+        subject: prettySubject(c.subject ? c.subject.name : "Cours"),
         teacher: (c.teacherNames || []).join(", "),
         room: (c.classrooms || []).join(", "),
         canceled: !!c.canceled,
@@ -84,7 +102,7 @@ async function main() {
     homework = hw.map((a) => ({
       id: String(a.id),
       date: local(a.deadline).date,
-      subject: a.subject ? a.subject.name : "",
+      subject: a.subject ? prettySubject(a.subject.name) : "",
       description: (a.description || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(),
       done: !!a.done,
     }));

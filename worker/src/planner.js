@@ -100,6 +100,7 @@ export function planWeek(input) {
 
     let gaps = [[wake + (t.school ? 0 : 45), bed]];
     const permGaps = [];
+    let d_lunch = false;
 
     for (const l of t.lessons) {
       push({
@@ -123,7 +124,10 @@ export function planWeek(input) {
       for (let k = 1; k < t.live.length; k++) {
         const a = t.live[k - 1].end;
         const b = t.live[k].start;
-        if (b - a >= 50) permGaps.push([a, b]);
+        if (!d_lunch && b - a >= 35 && a < 840 && b > 690) {
+          d_lunch = true;
+          push({ kind: "repas", fixed: true, start: a, end: b, title: "Cantine" });
+        } else if (b - a >= 50) permGaps.push([a, b]);
       }
     }
 
@@ -143,9 +147,8 @@ export function planWeek(input) {
       gaps = subtract(gaps, ev.start, ev.end);
     }
 
-    const atSchoolNoon = t.school && t.live[0].start <= 720 && t.live[t.live.length - 1].end >= 810;
-    if (!atSchoolNoon) {
-      const ls = findSlot(gaps, 45, [[720, 840]]);
+    if (!d_lunch) {
+      const ls = findSlot(gaps, 45, [[720, 900]]);
       if (ls !== null) {
         push({ kind: "repas", fixed: true, start: ls, end: ls + 45, title: "Déj" });
         gaps = subtract(gaps, ls, ls + 45);
@@ -278,7 +281,7 @@ export function planWeek(input) {
       const a = d.animeEvening;
       const room = d.gaps.find(([, b]) => b === a.start);
       if (room) {
-        const extend = Math.min(settings.animeMax - settings.animeMin, room[1] - room[0] - 30);
+        const extend = Math.min(settings.animeMax - settings.animeMin, room[1] - room[0]);
         if (extend >= 15) {
           const ext = Math.floor(extend / 15) * 15;
           d.gaps = subtract(d.gaps, a.start - ext, a.start);

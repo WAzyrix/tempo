@@ -208,29 +208,55 @@ function renderToday() {
 }
 
 function miniRow(i) {
-  return `<div class="mini k-${i.kind} is-${i.status}" data-id="${esc(i.id)}"><span class="dot"></span><span class="tm">${hhmm(i.start)}</span><span class="nm">${esc(i.title)}</span></div>`;
+  return `<div class="mini k-${i.kind} is-${i.status}" data-id="${esc(i.id)}" title="${esc(i.time)}"><span class="dot"></span><span class="tm">${hhmm(i.start)}<small>${hhmm(i.end)}</small></span><span class="nm">${esc(i.title)}</span></div>`;
+}
+
+function dayTag(d) {
+  if (d.trip) return "✈︎ " + d.trip.label;
+  if (d.holiday) return d.holiday;
+  const work = d.items.some((i) => i.kind === "carrefour");
+  const ds = d.items.some((i) => i.kind === "cours" && i.detail && i.detail.test && !i.detail.canceled);
+  return [d.school ? "cours" : "", work ? "taf" : "", ds ? "DS" : ""].filter(Boolean).join(" · ");
 }
 
 function renderWeek() {
   const plan = state.plan;
-  const today = localNow().date;
+  const now = localNow();
+  const today = now.date;
   const first = plan.days[0].date, last = plan.days[6].date;
-  setHeader(`Semaine du ${shortDate(first)} au ${shortDate(last)}`, "Semaine", [{ t: MODE_LABEL[plan.days[2].mode] }]);
-  view.innerHTML = `
-    <div class="weeknav">
-      <button class="btn sm" data-week="-7">← Précédente</button>
+  setHeader(`Du ${shortDate(first)} au ${shortDate(last)}`, "Semaine", [{ t: MODE_LABEL[plan.days[2].mode] }]);
+  const nav = `<div class="weeknav">
+      <button class="btn sm" data-week="-7">←</button>
       <button class="btn sm ghost" data-week="0">Cette semaine</button>
-      <button class="btn sm" data-week="7">Suivante →</button>
-    </div>
-    <div style="margin-bottom:14px">${goalsHtml(plan)}</div>
+      <button class="btn sm" data-week="7">→</button>
+    </div>`;
+  const goals = `<div style="margin-bottom:14px">${goalsHtml(plan)}</div>`;
+
+  if (innerWidth < 900) {
+    let idx = plan.days.findIndex((d) => d.date === state.weekSel);
+    if (idx < 0) idx = Math.max(0, plan.days.findIndex((d) => d.date === today));
+    const d = plan.days[idx];
+    state.weekSel = d.date;
+    const chips = plan.days
+      .map((x, i) => {
+        const flag = x.items.some((it) => it.kind === "cours" && it.detail && it.detail.test && !it.detail.canceled) ? "ds" : x.items.some((it) => it.kind === "carrefour") ? "work" : "";
+        return `<button class="daychip ${i === idx ? "on" : ""} ${x.date === today ? "today" : ""}" data-daysel="${x.date}"><span>${JOURS[weekdayIdx(x.date)].slice(0, 1).toUpperCase()}</span><b>${Number(x.date.slice(8))}</b>${flag ? `<i class="flag ${flag}"></i>` : ""}</button>`;
+      })
+      .join("");
+    view.innerHTML = `${nav}${goals}
+      <div class="daychips">${chips}</div>
+      <div class="dayhead"><h3>${longDate(d.date)}</h3><span class="chip">${esc(dayTag(d) || "libre")}</span></div>
+      <div class="timeline">${d.items.map((i) => itemRow(i, now.min, d.date === today)).join("")}</div>`;
+    return;
+  }
+
+  view.innerHTML = `${nav}${goals}
     <div class="weekgrid">${plan.days
-      .map((d) => `<div class="daycol ${d.date === today ? "today" : ""}" ${d.date === today ? 'id="todayCol"' : ""}>
-        <h3>${JOURS[weekdayIdx(d.date)].slice(0, 3)}. ${shortDate(d.date)} <small>${d.trip ? "✈︎ " + esc(d.trip.label) : d.holiday ? esc(d.holiday) : d.school ? "cours" : ""}</small></h3>
-        ${d.items.filter((i) => !MINOR.has(i.kind)).map(miniRow).join("")}
+      .map((d) => `<div class="daycol ${d.date === today ? "today" : ""}">
+        <h3>${JOURS[weekdayIdx(d.date)].slice(0, 3)}. ${shortDate(d.date)} <small>${esc(dayTag(d))}</small></h3>
+        ${d.items.filter((i) => !MINOR.has(i.kind) && i.kind !== "libre").map(miniRow).join("")}
       </div>`)
       .join("")}</div>`;
-  const tc = $("#todayCol");
-  if (tc && innerWidth < 1100) tc.parentElement.scrollLeft = tc.offsetLeft - tc.parentElement.offsetLeft;
 }
 
 function findItem(id) {
@@ -633,10 +659,18 @@ view.addEventListener("click", async (e) => {
     await refresh();
     return;
   }
+  const ds = e.target.closest("[data-daysel]");
+  if (ds) {
+    state.weekSel = ds.dataset.daysel;
+    renderWeek();
+    return;
+  }
   const el = e.target.closest("[data-id]");
   if (el && !el.classList.contains("minor")) openItem(el.dataset.id);
 });
 $("#sheetBg").onclick = closeSheet;
+let lastWide = innerWidth >= 900;
+addEventListener("resize", () => { const w = innerWidth >= 900; if (w !== lastWide && state.tab === "week") { lastWide = w; renderWeek(); } lastWide = w; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
 async function boot() {

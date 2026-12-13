@@ -106,7 +106,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 24px; }
 .mini:hover { background: var(--card); }
 .mini .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--kc); flex: none; transform: translateY(-1px); }
 .mini .tm { color: var(--dim); font-variant-numeric: tabular-nums; flex: none; width: 40px; }
-.mini .nm { overflow-wrap: anywhere; line-height: 1.3; }
+.mini .nm { overflow-wrap: break-word; hyphens: auto; line-height: 1.3; min-width: 0; }
 .mini.is-done .nm, .mini.is-skip .nm, .mini.is-canceled .nm { text-decoration: line-through; color: var(--faint); }
 
 .btn { border: 1px solid var(--line); background: var(--card-hi); padding: 10px 16px; border-radius: 14px; cursor: pointer; font-weight: 600; font-size: 14px; transition: background 0.15s, transform 0.1s; }
@@ -174,3 +174,19 @@ details summary { cursor: pointer; font-weight: 600; }
   .goal { padding: 10px; }
   .goal .v { font-size: 18px; }
 }
+
+.daychips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+.daychip { position: relative; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 0 7px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--dim); }
+.daychip span { font-size: 11px; font-weight: 600; }
+.daychip b { font-size: 17px; color: var(--text); font-weight: 700; }
+.daychip.today b { color: var(--accent); }
+.daychip.on { background: var(--accent); border-color: transparent; color: #0b0b14; }
+.daychip.on b { color: #0b0b14; }
+.daychip .flag { position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; }
+.daychip .flag.ds { background: var(--k-revision); }
+.daychip .flag.work { background: var(--k-carrefour); }
+.dayhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 4px 10px; }
+.dayhead h3 { margin: 0; font-size: 18px; text-transform: capitalize; }
+.mini .tm small { display: block; font-size: 10px; color: var(--faint); }
+.mini { align-items: flex-start; }
+.mini .dot { margin-top: 5px; }
