@@ -8,7 +8,7 @@ crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "tempo"
-database_id = "REMPLACE_PAR_TON_ID"
+database_id = "7634ff0c-e679-4626-ab12-ac629aea239b"
 
 [vars]
 ALLOWED_ORIGIN = "https://wazyrix.github.io"
